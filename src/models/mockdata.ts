@@ -11,6 +11,6 @@ const MockScheme = new mongoose.Schema({
     
 },{timestamps : true})
 
-const Student = mongoose.model("student", MockScheme)
+const mock = mongoose.model("student", MockScheme)
 
-export default MockScheme;
+export default mock;

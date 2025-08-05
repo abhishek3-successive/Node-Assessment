@@ -1,24 +1,52 @@
 import { Request, Response, NextFunction } from "express";
-import jwt from "jsonwebtoken"
-import dotenv from "dotenv"
+import jwt from "jsonwebtoken";
+import dotenv from "dotenv";
 
-dotenv.config()
+dotenv.config();
 
-const jwt_tokken = process.env.JWT_Screate as string
+const jwt_secret = process.env.JWT_SECRET as string; 
 
-const login = ()=>{
-    return(req: Request, res: Response, next : NextFunction){
-        const {username} = req.body;
-        if(!username) res.status(401).json({msg : "pls add username"})
-            
-            const tokken = jwt.sign(username ,jwt_tokken , {expireIn : "1h"})
+// =========================
+// Login Middleware
+// =========================
+export const login = () => {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const { username } = req.body;
 
-            res.status(200).json({msg : "loginsucess", tokken})
+    if (!username) {
+      return res.status(400).json({ msg: "Please provide a username" });
     }
 
-    }
+    try {
+      const token = jwt.sign({ username }, jwt_secret, { expiresIn: "1h" });
 
-    const decode = (req : Request, res: Response, next: NextFunction) =>{
-        const {username} = req.body;
-        jwt.verify(jwt_tokken , )
+      return res.status(200).json({
+        msg: "Login successful",
+        token,
+      });
+    } catch (err) {
+      next(err);
     }
+  };
+};
+
+// =========================
+// Decode Middleware
+// =========================
+export const decode = (req: Request, res: Response, next: NextFunction) => {
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({ msg: "No token provided" });
+  }
+
+  const token = authHeader.split(" ")[1];
+
+  try {
+    const decoded = jwt.verify(token, jwt_secret);
+    req.body.user = decoded; 
+    next();
+  } catch (err) {
+    return res.status(401).json({ msg: "Invalid or expired token" });
+  }
+};

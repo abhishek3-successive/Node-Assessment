@@ -25,16 +25,36 @@ console.log(id);
         res.status(200).json({studentdata : data})
 }
 
-const updateStudent  = async(req: Request, res : Response)=>{
-    const{id} = req.params
-    const {name} = req.body
-console.log(id);
-    if(!id) res.status(404).json({msg : "id not found"})
+const updateStudent = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { name } = req.body;
 
-        const data = await Student.findByIdAndUpdate(name);
+    if (!id) {
+      return res.status(400).json({ msg: "Student ID is required" });
+    }
 
-        res.status(200).json({studentdata : data})
-}
+    if (!name) {
+      return res.status(400).json({ msg: "Name is required to update" });
+    }
+
+    const updatedStudent = await Student.findByIdAndUpdate(
+      id,
+      { name },
+      { new: true } 
+    );
+
+    if (!updatedStudent) {
+      return res.status(404).json({ msg: "Student not found" });
+    }
+
+    res.status(200).json({ student: updatedStudent });
+  } catch (error) {
+    console.error("Update error:", error);
+    res.status(500).json({ msg: "Server Error", error });
+  }
+};
+
 
 const deleteStudent  = async(req: Request, res : Response)=>{
     const{id} = req.params
